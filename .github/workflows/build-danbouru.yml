@@ -49,7 +49,7 @@ jobs:
           console.log(`Homepage posts: ${posts.length}, error placeholders: ${placeholders}`);
           if (posts.length === 0 || placeholders > 0) process.exit(1);
           NODE
-      - name: Test upload to Hong Kong ECS
+      - name: Package and upload to Hong Kong ECS
         env:
           DEPLOY_KEY: ${{ secrets.DANBOURU_DEPLOY_KEY }}
           DEPLOY_HOST: ${{ vars.DANBOURU_DEPLOY_HOST }}
@@ -61,15 +61,24 @@ jobs:
           umask 077
           ssh_dir="$(mktemp -d)"
           trap 'rm -rf "$ssh_dir"' EXIT
+
           printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          printf 'GitHub Actions upload test, run %s\n' "$GITHUB_RUN_ID" \
-            > "$ssh_dir/github-upload-test.txt"
-          printf 'put "%s" incoming/github-upload-test.txt\n' \
-            "$ssh_dir/github-upload-test.txt" |
+
+          mkdir -p .next/standalone/.next
+          cp -a .next/static .next/standalone/.next/
+          cp -a public .next/standalone/
+
+          package="danbouru-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
+          tar --exclude='.env*' -czf "$ssh_dir/$package" -C .next/standalone .
+
+          printf 'put "%s" "incoming/%s.part"\nrename "incoming/%s.part" "incoming/%s"\n' \
+            "$ssh_dir/$package" "$package" "$package" "$package" |
             sftp -b - -i "$ssh_dir/key" \
               -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes \
               -o UserKnownHostsFile="$ssh_dir/known_hosts" \
               -o ConnectTimeout=15 \
               "danbouru-deploy@$DEPLOY_HOST"
+
+          echo "Uploaded: $package"

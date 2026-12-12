@@ -2,6 +2,13 @@ name: Build Danbouru
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: danbouru-production
+  cancel-in-progress: false
 
 permissions:
   contents: read

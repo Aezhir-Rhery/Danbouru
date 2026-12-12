@@ -65,10 +65,11 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
           printf 'GitHub Actions upload test, run %s\n' "$GITHUB_RUN_ID" \
             > "$ssh_dir/github-upload-test.txt"
-          scp -B -i "$ssh_dir/key" \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-            -o ConnectTimeout=15 \
-            "$ssh_dir/github-upload-test.txt" \
-            "danbouru-deploy@$DEPLOY_HOST:incoming/"
+          printf 'put "%s" incoming/github-upload-test.txt\n' \
+            "$ssh_dir/github-upload-test.txt" |
+            sftp -b - -i "$ssh_dir/key" \
+              -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              -o ConnectTimeout=15 \
+              "danbouru-deploy@$DEPLOY_HOST"

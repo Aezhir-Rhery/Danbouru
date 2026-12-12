@@ -72,8 +72,10 @@ jobs:
           package="danbouru-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
           tar --exclude='.env*' -czf "$ssh_dir/$package" -C .next/standalone .
 
-          printf 'put "%s" "incoming/%s.part"\nrename "incoming/%s.part" "incoming/%s"\n' \
-            "$ssh_dir/$package" "$package" "$package" "$package" |
+          touch "$ssh_dir/ready"
+          printf 'put "%s" "incoming/%s.part"\nrename "incoming/%s.part" "incoming/%s"\nput "%s" "incoming/%s.ready"\n' \
+            "$ssh_dir/$package" "$package" "$package" "$package" \
+            "$ssh_dir/ready" "$package" |
             sftp -b - -i "$ssh_dir/key" \
               -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes \

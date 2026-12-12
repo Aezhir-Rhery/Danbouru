@@ -49,3 +49,26 @@ jobs:
           console.log(`Homepage posts: ${posts.length}, error placeholders: ${placeholders}`);
           if (posts.length === 0 || placeholders > 0) process.exit(1);
           NODE
+      - name: Test upload to Hong Kong ECS
+        env:
+          DEPLOY_KEY: ${{ secrets.DANBOURU_DEPLOY_KEY }}
+          DEPLOY_HOST: ${{ vars.DANBOURU_DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DANBOURU_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_KEY"
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          printf 'GitHub Actions upload test, run %s\n' "$GITHUB_RUN_ID" \
+            > "$ssh_dir/github-upload-test.txt"
+          scp -B -i "$ssh_dir/key" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 \
+            "$ssh_dir/github-upload-test.txt" \
+            "danbouru-deploy@$DEPLOY_HOST:incoming/"

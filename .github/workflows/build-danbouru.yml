@@ -1,0 +1,51 @@
+name: Build Danbouru
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          npm install --global yarn@1.22.22
+          yarn install --frozen-lockfile
+
+      - name: Build standalone
+        env:
+          NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
+          NOTION_TOKEN_V2: ${{ secrets.NOTION_TOKEN_V2 }}
+          CONFIGURED_NOTION_HOST: ${{ vars.NEXT_PUBLIC_NOTION_HOST }}
+          NEXT_BUILD_STANDALONE: 'true'
+        run: |
+          test -n "$NOTION_PAGE_ID"
+          test -n "$NOTION_TOKEN_V2"
+          if [ -n "$CONFIGURED_NOTION_HOST" ]; then
+            export NEXT_PUBLIC_NOTION_HOST="$CONFIGURED_NOTION_HOST"
+          fi
+          yarn build
+
+      - name: Verify homepage data
+        run: |
+          test -f .next/standalone/server.js
+          node <<'NODE'
+          const { pageProps } = require('./.next/standalone/.next/server/pages/zh-CN.json');
+          const posts = pageProps.posts ?? [];
+          const placeholders = posts.filter(post =>
+            /无法获取\s*notion\s*数据/i.test(JSON.stringify(post))
+          ).length;
+          console.log(`Homepage posts: ${posts.length}, error placeholders: ${placeholders}`);
+          if (posts.length === 0 || placeholders > 0) process.exit(1);
+          NODE

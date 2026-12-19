@@ -49,10 +49,11 @@ class MyDocument extends Document {
         <Head>
           <link rel='preconnect' href='https://images.unsplash.com' />
           <link rel='dns-prefetch' href='//images.unsplash.com' />
-          <link rel="me" href="https://wxw.ooo/@ameki" />
           <link rel="me" href="https://wxw.moe/@ameki" />
           <link rel="me" href="https://meme.cat-fish.net/@ameki" />
+          <link rel="human-json" href="/human.json"></link>
           <meta name="fediverse:creator" content="@ameki@wxw.moe"></meta>
+          <meta name="fediverse:creator" content="@ameki@meme.cat-fish.net"></meta>
 
           {/* 预加载字体 */}
           {BLOG.FONT_AWESOME && (
